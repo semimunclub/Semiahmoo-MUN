@@ -1,1 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Peace</title>
+<meta name="claude:search" content="An learning game about the political consequences of World War II and how they compare with World War I. Players travel a map of nine stops from Bretton Woods to Versailles, declassifying a short dossier at each and then using it by catching falling gold coins, landing Berlin Airlift planes, stamping documents true or false, dragging cards, flipping memory pairs and building a timeline, with combos, stars and ranks; mistakes reveal the answer and come back once. Styled as a split blue and red Cold War board, like a history revision game for IB students.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1117);--ink:light-dark(#121417,#eef0f3);--mut:light-dark(#555c68,#a6acb7);
+--card:light-dark(#f2f3f5,#181c24);--line:light-dark(#d6d9df,#2c323d);
+--blue:light-dark(#1f4fa8,#7aa4f2);--red:light-dark(#c8231b,#ff6f63);--gold:light-dark(#a87a00,#f0c75e);
+--bB:light-dark(#1f4fa8,#163a7d);--bR:light-dark(#c8231b,#8a1a14);--paper:light-dark(#fffdf6,#1f1d18);
+--okbg:light-dark(#e3ecfc,#16264a);--nobg:light-dark(#fde6e3,#3d1512);
+--sky1:light-dark(#9cc4ee,#0c1830);--sky2:light-dark(#e8f1fb,#1d3150);--sil:light-dark(#3a4252,#05080e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding-block:clamp(22px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+.btn{border:0;border-radius:8px;padding:12px 22px;min-height:46px;font-weight:700;background:var(--ink);color:var(--bg)}
+.btn.b{background:var(--blue);color:#fff}.btn.r{background:var(--red);color:#fff}
+.btn.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sm{padding:6px 12px;min-height:44px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stars{color:var(--gold);letter-spacing:2px}.stars .off{color:var(--line)}
 
+/* hub */
+header{background:linear-gradient(90deg,var(--bB) 50%,var(--bR) 50%);color:#fff}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(12px,3vw,40px);align-items:center}
+header h1{font-size:clamp(38px,6vw,56px)}
+header p{margin:.4em 0 14px;max-width:34ch;opacity:.95}
+header .btn{background:#fff;color:#14213d}
+.side-r{text-align:right;justify-self:end}
+.globe{width:clamp(120px,19vw,210px);height:auto;display:block}
+.rank{font-family:Oswald,sans-serif;font-size:clamp(22px,3vw,32px);font-weight:500}
+.meter{height:10px;background:rgba(255,255,255,.25);border-radius:5px;margin:10px 0 0 auto;overflow:hidden;width:min(240px,100%)}
+.meter i{display:block;height:100%;background:#fff}
+@media(max-width:640px){header{background:linear-gradient(180deg,var(--bB) 50%,var(--bR) 50%)}header .wrap{grid-template-columns:1fr;text-align:center}.side-r{text-align:center;justify-self:center}.meter{margin-inline:auto}.globe{margin:0 auto}header p{margin-inline:auto}header .row{justify-content:center}}
+.bhd{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.bhd h2{font-size:clamp(26px,3.4vw,34px)}
+.bhd p{margin:0;color:var(--mut)}
+.board{position:relative;display:grid;gap:clamp(18px,4vw,44px) 12px;padding-block:12px}
+.board svg.path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{position:relative;z-index:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px}
+.med{width:clamp(92px,13vw,118px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:5px solid var(--blue);box-shadow:0 5px 0 var(--line);transition:transform .15s}
+.node:nth-child(even) .med{border-color:var(--red)}
+.node:hover:not(:disabled) .med{transform:translateY(-3px)}
+.yr{font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(20px,2.6vw,27px);line-height:1}
+.node .pl{font-size:14px;color:var(--mut)}
+.node b{font-family:Oswald,sans-serif;font-weight:500;font-size:20px;line-height:1.1}
+.node .stars{font-size:18px}
+.node.lock{opacity:.45;cursor:not-allowed}
+.node.lock .med{border-style:dashed}
+.node.cur .med{box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 45%,transparent),0 5px 0 var(--line);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--gold) 15%,transparent),0 5px 0 var(--line)}}
+.done-banner{background:var(--card);border-left:6px solid var(--gold);padding:14px 18px;margin-bottom:12px;border-radius:6px}
+.foot{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+.linkish{background:none;border:0;color:var(--blue);text-decoration:underline;padding:10px 0;min-height:44px;font-size:15px}
+
+/* briefing / results */
+.tele{background:var(--paper);border:1px solid var(--line);border-top:8px solid var(--red);border-radius:6px;padding:clamp(18px,3vw,32px);max-width:820px;margin:0 auto}
+.tele .hd{font-family:"Special Elite",monospace;color:var(--mut);font-size:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:14px}
+.tele h2{font-size:clamp(32px,5vw,46px);margin-bottom:6px}
+.tele ul{padding-left:1.1em;margin:12px 0 18px}.tele li{margin:.45em 0}
+.how{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:8px;padding:12px 16px;margin-bottom:18px}
+.how b{font-family:Oswald,sans-serif;font-size:20px;font-weight:500;flex:none;color:var(--blue)}
+.res{text-align:center}
+.res .stars{font-size:58px;letter-spacing:8px}
+.res .stars span{display:inline-block}
+.pop{animation:pop .5s both}@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.big{font-family:Oswald,sans-serif;font-size:clamp(28px,4vw,38px)}
+.stat{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;color:var(--mut);margin:6px 0 18px}
+.stat b{display:block;color:var(--ink);font-family:Oswald,sans-serif;font-size:26px;font-weight:500}
+.review{text-align:left;margin-top:24px;border-top:1px dashed var(--line);padding-top:14px}
+.review h3{font-size:22px;margin-bottom:6px}.review li{margin:.6em 0}.review .x{color:var(--mut);font-size:15.5px}
+
+/* play shell */
+.hud{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.hud .wrap{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:6px max(2vw,12px)}
+.ht{font-family:Oswald,sans-serif;font-size:21px;font-weight:700;margin-right:auto}
+.lv{color:var(--red);font-size:22px;letter-spacing:2px}.lv .off{color:var(--line)}
+.sc{font-family:Oswald,sans-serif;font-size:22px;min-width:4ch;text-align:right}
+.cb{font-family:Oswald,sans-serif;background:var(--gold);color:#1a1300;border-radius:20px;padding:0 10px;font-size:17px}
+.cb:empty{display:none}
+.prog{height:6px;background:var(--card);border-radius:3px;overflow:hidden;flex:1 1 100%}
+.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.arena{max-width:900px;margin:0 auto;padding:16px max(2vw,12px) 32px}
+.disp{margin-top:14px;padding:12px 16px;border-radius:8px;background:var(--card);border-left:6px solid var(--line);font-size:16px;min-height:56px}
+.disp.ok{border-left-color:var(--blue)}.disp.no{border-left-color:var(--red)}
+.disp b{font-family:Oswald,sans-serif;font-weight:500}
+.shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.flt{position:fixed;z-index:50;pointer-events:none;font-family:Oswald,sans-serif;font-weight:700;font-size:28px;color:var(--blue);transform:translate(-50%,-50%);animation:flt 1s forwards;text-shadow:0 2px 0 var(--bg)}
+.flt.no{color:var(--red)}
+@keyframes flt{to{transform:translate(-50%,-160%);opacity:0}}
+.qban{font-family:Oswald,sans-serif;font-size:clamp(22px,3.4vw,30px);font-weight:500;line-height:1.15;margin:0 0 10px;min-height:2.3em}
+.qban small{display:block;font-family:"Source Sans 3",sans-serif;font-size:15px;color:var(--mut)}
+.hint{font-size:14px;color:var(--mut);margin:8px 0 0}
+.tbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--gold)}
+
+/* catch */
+.field{position:relative;height:clamp(340px,56vh,480px);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#22507f,#0a1a2e 70%);touch-action:none;user-select:none;cursor:ew-resize}
+.coin{position:absolute;top:-20%;width:clamp(74px,12vw,92px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;text-align:center;padding:6px;font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(15px,2.2vw,19px);line-height:1.05;color:#3d2a00;background:radial-gradient(circle at 35% 30%,#fff3b0,#f0c44a 45%,#b8860b);border:4px solid #8a6408;box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.4)}
+.coin.caught{transition:transform .3s,opacity .3s;transform:translate(-50%,-10%) scale(.4);opacity:0}
+.coin.fade{transition:opacity .4s;opacity:0}
+.vault{position:absolute;bottom:3%;left:50%;width:clamp(110px,18vw,150px);height:54px;transform:translateX(-50%);border-radius:8px 8px 16px 16px;background:linear-gradient(#e7ebf0,#9aa3ae);border:3px solid #4a5260;display:grid;place-items:center;font-family:Oswald,sans-serif;font-weight:500;color:#1d2430;font-size:16px;box-shadow:0 6px 0 #2c333e}
+.vault::before{content:"";position:absolute;top:-10px;left:8px;right:8px;height:10px;border-radius:6px 6px 0 0;background:#4a5260}
+
+/* drag sort */
+.deck{display:grid;gap:8px;margin-bottom:14px}
+.cnt{font-size:15px;color:var(--mut)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,28px);font-size:clamp(20px,2.8vw,26px);font-weight:600;line-height:1.25;text-align:center;box-shadow:5px 5px 0 var(--line);touch-action:none;user-select:none;cursor:grab;position:relative;z-index:3;min-height:120px;display:grid;place-items:center}
+.card.grab{cursor:grabbing;box-shadow:10px 14px 0 rgba(0,0,0,.15)}
+.card.fly{transition:transform .35s ease-in,opacity .35s;opacity:.15}
+.card.in{animation:cin .3s both}@keyframes cin{from{transform:translateY(-30px) rotate(-3deg);opacity:0}}
+.zones{display:grid;gap:10px}
+.zones.z2{grid-template-columns:1fr 1fr}.zones.z3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.zone{border:3px dashed var(--line);background:var(--card);border-radius:10px;min-height:120px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.zone b{font-family:Oswald,sans-serif;font-weight:500;font-size:clamp(17px,2.4vw,22px);line-height:1.1}
+.zone small{color:var(--mut);font-size:14px}
+.zone:nth-child(1){border-color:var(--blue)}.zone:nth-child(2){border-color:var(--red)}.zone:nth-child(3){border-color:var(--gold)}
+.zone.hot{border-style:solid;transform:scale(1.03)}
+.zone.ok{background:var(--okbg);border-style:solid}.zone.no{background:var(--nobg);border-style:solid}
+.kbd{font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--mut)}
+
+/* stamp desk */
+.desk{background:linear-gradient(160deg,#8a5a36,#5e3a21);border-radius:12px;padding:clamp(16px,4vw,40px) clamp(12px,4vw,48px);min-height:300px;overflow:hidden;display:grid;place-items:center}
+.paper{position:relative;background:#fbf8ef;color:#1e1a12;width:min(100%,560px);padding:18px 22px 26px;border-radius:3px;box-shadow:0 12px 24px rgba(0,0,0,.35);font-family:"Special Elite",monospace;min-height:220px}
+.paper.in{animation:pin .35s both}@keyframes pin{from{transform:translateX(70%) rotate(6deg);opacity:0}}
+.paper.out{transition:transform .4s ease-in,opacity .4s;transform:translateX(-90%) rotate(-8deg);opacity:0}
+.ph{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#6b6250;border-bottom:1px dashed #b9ae95;padding-bottom:8px;margin-bottom:10px;flex-wrap:wrap}
+.paper p{font-size:clamp(19px,2.6vw,24px);line-height:1.35;margin:14px 0 0}
+.paper .tbar{background:#e2dac6}
+.mark{position:absolute;right:4%;top:40px;font-family:Oswald,sans-serif;font-weight:700;font-size:clamp(30px,5vw,44px);border:5px solid currentColor;border-radius:8px;padding:0 12px;transform:rotate(-14deg);opacity:.6;pointer-events:none;animation:stamp .25s both}
+.mark.t{color:#1f4fa8}.mark.f{color:#c8231b}
+@keyframes stamp{from{transform:rotate(-14deg) scale(2.4);opacity:0}}
+.stamps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.st{min-height:64px;border-radius:10px;border:0;color:#fff;font-family:Oswald,sans-serif;font-size:26px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.st:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.st.t{background:#1f4fa8}.st.f{background:#c8231b}
+.st small{font-size:14px;opacity:.75;font-weight:500}
+
+/* airlift */
+.sky{position:relative;height:clamp(340px,56vh,470px);border-radius:12px;overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2))}
+.city{position:absolute;right:0;bottom:0;width:min(42%,260px);height:auto}
+.plane{position:absolute;left:0;border:0;background:none;padding:0;display:flex;align-items:center;gap:0;transform:translateX(-300px);will-change:transform}
+.plane svg{width:clamp(64px,10vw,84px);height:auto;flex:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.plane .tag{order:-1;background:#fffdf0;color:#1a1a1a;border:2px solid #3a4252;border-radius:4px;padding:4px 8px;font-weight:700;font-size:clamp(13px,1.9vw,16px);line-height:1.15;max-width:min(46vw,220px);text-align:left;position:relative;margin-right:10px}
+.plane .tag::after{content:"";position:absolute;right:-12px;top:50%;width:12px;border-top:2px solid #3a4252}
+.plane .ln{font-family:Oswald,sans-serif;font-size:13px;background:#3a4252;color:#fff;border-radius:3px;padding:0 5px;margin-right:6px}
+.plane.land{transition:transform 1s ease-in,opacity 1s;opacity:.2}
+.plane.back{transition:opacity .6s;opacity:0;filter:grayscale(1)}
+.plane.away{transition:opacity .4s;opacity:0}
+.supply{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.85);color:#1a1a1a;border-radius:6px;padding:6px 10px;font-size:14px;width:min(46%,200px)}
+.supply div{height:10px;background:#d4d8de;border-radius:5px;overflow:hidden;margin-top:4px}
+.supply i{display:block;height:100%;background:#1f4fa8;transition:width .4s}
+
+/* timeline */
+.now{position:sticky;top:96px;z-index:3;background:var(--paper);border:3px solid var(--blue);border-radius:10px;padding:14px 18px;box-shadow:0 8px 16px rgba(0,0,0,.12);margin-bottom:14px}
+.now small{display:block;color:var(--mut);font-size:14px}
+.now b{font-family:Oswald,sans-serif;font-weight:500;font-size:clamp(21px,3vw,27px);line-height:1.15}
+.tl{display:grid;gap:6px;border-left:4px solid var(--line);margin-left:8px;padding-left:14px}
+.slot{border:2px dashed var(--blue);background:transparent;color:var(--blue);border-radius:8px;min-height:44px;font-weight:700;font-size:15px}
+.slot:hover:not(:disabled){background:var(--okbg)}
+.slot:disabled{opacity:.25;cursor:default}
+.tev{background:var(--card);border-radius:8px;padding:10px 14px;display:flex;gap:12px;align-items:baseline;position:relative}
+.tev::before{content:"";position:absolute;left:-23px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.tev .dt{font-family:"Special Elite",monospace;font-size:14px;color:var(--mut);flex:none;width:7.5em}
+.tev.ok{background:var(--okbg);animation:pop .4s}.tev.no{background:var(--nobg);animation:pop .4s}
+
+/* memory */
+.memhd{display:flex;justify-content:space-between;color:var(--mut);margin-bottom:8px;font-size:15px}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,12px)}
+.mc{border:0;padding:0;background:none;perspective:700px;min-height:clamp(92px,15vw,124px)}
+.mc .in{display:block;position:relative;width:100%;height:100%;min-height:inherit;transition:transform .4s;transform-style:preserve-3d}
+.mc.up .in{transform:rotateY(180deg)}
+.fc{position:absolute;inset:0;border-radius:8px;backface-visibility:hidden;display:grid;place-items:center;padding:6px;font-size:clamp(13px,1.8vw,16px);line-height:1.2;font-weight:700;text-align:center}
+.fc.back{background:repeating-linear-gradient(45deg,var(--bB) 0 10px,#2a5cb8 10px 20px);border:3px solid #fff;box-shadow:0 3px 0 var(--line)}
+.fc.back::after{content:"Secret";font-family:"Special Elite",monospace;color:#fff;border:2px solid #fff;padding:0 6px;transform:rotate(-12deg);font-weight:400}
+.fc.front{transform:rotateY(180deg);background:var(--paper);border:3px solid var(--blue)}
+.fc.front.s1{border-color:var(--red);font-weight:600}
+.mc.ok .fc.front{background:var(--okbg)}
+.mc.bad .fc.front{background:var(--nobg)}
+
+/* napkin */
+.napkin{background:#fbfaf6;color:#1d1d1d;border-radius:4px;padding:clamp(16px,3vw,30px);box-shadow:0 10px 24px rgba(0,0,0,.18);position:relative;background-image:linear-gradient(90deg,transparent 49.6%,rgba(0,0,0,.05) 50%,transparent 50.4%),linear-gradient(transparent 49.6%,rgba(0,0,0,.05) 50%,transparent 50.4%)}
+.nh{font-family:Caveat,cursive;font-size:30px;margin:0 0 8px}
+.nr{padding:8px 0;border-bottom:1px dashed #cfcab9}
+.nl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:Caveat,cursive;font-size:clamp(24px,3.4vw,30px);line-height:1.1}
+.nl span{font-size:.8em;color:#555}
+.nb{position:relative;height:40px;margin-top:4px;border-radius:6px;background:#1f4fa8;overflow:visible}
+.ns{position:absolute;left:0;top:0;bottom:0;background:#c8231b;border-radius:6px 0 0 6px}
+.nb input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+.nb input::-webkit-slider-runnable-track{height:100%;background:transparent}
+.nb input::-moz-range-track{background:transparent}
+.nb input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:46px;margin-top:-3px;border-radius:6px;background:#fff;border:3px solid #1d1d1d}
+.nb input::-moz-range-thumb{width:22px;height:42px;border-radius:6px;background:#fff;border:3px solid #1d1d1d}
+.nm{position:absolute;top:-8px;bottom:-8px;width:4px;margin-left:-2px;background:#f0c44a;box-shadow:0 0 0 2px #1d1d1d;display:none}
+.nm.on{display:block;animation:pop .4s}
+.nx{font-size:15.5px;min-height:0;color:#333;margin-top:6px}
+.nx:empty{display:none}
+.agreed{position:absolute;right:6%;top:10%;font-family:Oswald,sans-serif;font-size:clamp(30px,6vw,48px);color:#1f4fa8;border:5px solid #1f4fa8;border-radius:8px;padding:0 12px;transform:rotate(-10deg);animation:stamp .3s both;opacity:.85}
+
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:26px}
+.steps div{background:var(--card);border-radius:8px;padding:14px 16px;border-top:5px solid var(--blue)}
+.steps div:nth-child(2){border-top-color:var(--red)}.steps div:nth-child(3){border-top-color:var(--gold)}
+.steps b{display:block;font-family:Oswald,sans-serif;font-weight:500;font-size:22px}
+.lede{color:var(--mut);margin:0 0 12px}
+.intel{display:grid;gap:10px;margin:0 0 18px}
+.ic{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.ic b{font-family:Oswald,sans-serif;font-weight:500;font-size:20px}
+.ic .rd{background:var(--ink);color:transparent;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .5s,color .5s;user-select:none;width:fit-content;display:inline}
+.ic .tap{font-family:"Special Elite",monospace;font-size:14px;color:var(--red)}
+.ic.open{cursor:default;border-color:var(--blue)}
+.ic.open .rd{background:transparent;color:var(--ink);user-select:text}
+.ic.open .tap{display:none}
+.ic:not(.open):hover{border-color:var(--red)}
+.take{background:var(--okbg);border-left:6px solid var(--blue);text-align:left;padding:14px 18px;border-radius:6px;margin:0 0 18px}
+.take b{display:block;font-family:Oswald,sans-serif;font-weight:500;font-size:20px}
+.again{display:inline-block;background:var(--gold);color:#1a1300;border-radius:4px;padding:0 6px;margin-right:8px;font-size:13px;font-family:"Source Sans 3",sans-serif;font-weight:700}
+.dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.dlg[hidden]{display:none}
+.dlgp{background:var(--bg);border-radius:10px;padding:clamp(16px,3vw,28px);width:min(100%,680px);max-height:86vh;overflow:auto;border-top:8px solid var(--red)}
+.dlgp h2{font-size:28px}
+.coin.glow,.plane.glow .tag{box-shadow:0 0 0 5px #fff,0 0 22px 8px #f0c44a}
+.fix{font-family:"Source Sans 3",sans-serif!important;font-size:16px!important;background:#e3ecfc;border-left:4px solid #1f4fa8;padding:8px 10px;margin-top:12px!important}
+.cf{position:fixed;top:-12px;width:10px;height:14px;z-index:60;pointer-events:none;animation:cf 2.2s linear forwards}
+@keyframes cf{to{transform:translateY(105vh) rotate(720deg)}}
+@media(max-width:520px){.zones.z3{grid-template-columns:1fr}.zone{min-height:64px;flex-direction:row;gap:10px}.zones.z2 .zone{flex-direction:column;min-height:110px}.now{top:118px}}
+@media(prefers-reduced-motion:reduce){.node.cur .med,.shake,.pop,.card.in,.paper.in,.tev.ok,.tev.no{animation:none}.mc .in{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const M=[
+{id:'gold',hd:["Europe goes broke", "Bretton Woods, July 1944", "The price of a loan", "America takes the lead"],take:"Financial rules, not annexation, tied Western Europe to Washington.",place:'Bretton Woods',yr:'1944',t:'Gold rush',kind:'catch',n:6,
+how:'Slide the Treasury vault with your mouse, finger or ← → keys to catch the coin with the right answer. Catch a wrong one and headquarters radios the answer, so you can still catch the right one. Missed questions come back once.',
+brief:["By 1945 total war had broken Europe's finances. The USSR lost about 27 million citizens and a quarter of its capital stock; Britain was functionally insolvent once Truman ended Lend-Lease in 1945.",
+"At Bretton Woods (July 1944) 730 delegates from 44 nations created the IMF ($8.5 billion) and the World Bank. White's dollar plan beat Keynes's clearing union: currencies pegged to the dollar within 1%, the dollar to gold at $35 an ounce.",
+"The 1945 Anglo-American loan: $3.75 billion at 2% over 50 instalments, plus a net $532 million for Lend-Lease leftovers, in return for sterling convertibility and an end to imperial preference.",
+"In 1947 Britain could no longer aid Greece and Turkey, and the US took over. Financial rules, not annexation, tied Western Europe to Washington until Nixon cut the gold link on 15 August 1971."],
+qs:[
+{q:'Soviet war dead',a:['27 million','6 million','12 million','50 million'],x:'The USSR also lost roughly a quarter of its capital stock.'},
+{q:'Price of an ounce of gold in dollars',a:['$35','$20','$42','$100'],x:'Other currencies were pegged to the dollar within a 1% band.'},
+{q:'Nations at Bretton Woods',a:['44','51','29','12'],x:'730 delegates met at the Mount Washington Hotel, New Hampshire, in July 1944.'},
+{q:'Whose plan won at Bretton Woods?',a:['White','Keynes','Clayton','Truman'],x:"Harry Dexter White's dollar-centred design beat Keynes's multilateral clearing union."},
+{q:'The 1945 loan to Britain',a:['$3.75 bn','$13 bn','$400 m','$8.5 bn'],x:'At 2% over 50 annual instalments, not the interest-free grant Keynes wanted.'},
+{q:'Interest rate on that loan',a:['2%','0%','5%','10%'],x:'The price: sterling convertibility and the end of imperial preference.'},
+{q:'IMF starting capital',a:['$8.5 bn','$22.8 bn','$3.75 bn','$532 m'],x:'Bretton Woods created the IMF and the World Bank.'},
+{q:'US gold reserves by 1950',a:['$22.8 bn','$8.5 bn','$35 bn','$5 bn'],x:'Trade cleared in dollars backed by this gold, tying Western Europe to Washington.'},
+{q:'Year Nixon ended gold convertibility',a:['1971','1949','1957','1989'],x:'15 August 1971: military spending and dollar outflows broke the system.'},
+{q:'Band currencies could move against the dollar',a:['1%','5%','10%','25%'],x:'Fixed exchange rates were the core of the Bretton Woods system.'}]},
+
+{id:'napkin',hd:["Three leaders, three goals", "A deal in Moscow", "Yalta's polite surface", "Don't overstate Yalta"],take:"Troops on the ground, more than deals on paper, decided Eastern Europe's fate.",place:'Moscow',yr:'Oct 1944',t:'The napkin deal',kind:'napkin',
+how:'Guess first, then learn: drag each bar to the Soviet share you think Churchill and Stalin wrote down, push the paper across the table, and see the real figures and what happened next.',
+brief:["The Big Three wanted different things. Roosevelt: an open global market and a cooperative international organization. Churchill: Mediterranean sea lanes and imperial influence. Stalin: a compliant buffer zone to prevent a third German invasion.",
+"On 9 October 1944 in Moscow, four months before Yalta, Churchill and Stalin drafted the informal Percentages Agreement to divide Balkan influence as the Red Army advanced.",
+"Yalta (February 1945, Livadia Palace) looked united, but hard territorial bargains had already been struck.",
+"Caution: don't claim Yalta simply “gave Eastern Europe to Stalin”. The accords promised representative government and free elections; Soviet military presence and maneuvering decided the outcome."],
+rows:[
+{c:'Romania',i:90,m:100,w:'10% → 0%',o:'Communist takeover completed by 1947'},
+{c:'Bulgaria',i:75,m:80,w:'25% → 20%',o:'Communist single-party rule established'},
+{c:'Hungary',i:50,m:80,w:'50% → 20%',o:'Coalition rivals dismantled by 1948'},
+{c:'Yugoslavia',i:50,m:50,w:'50%',o:'Independent communist rule; split with Stalin in 1948'},
+{c:'Greece',i:10,m:10,w:'90%',o:'Stalin abstained; British- and US-backed forces won the civil war'}]},
+
+{id:'potsdam',hd:["Unconditional surrender", "Remaking the Axis states", "Borders on the move", "Not democracy everywhere", "The key IB distinction"],take:"Defeat imposed regime change, occupation and new borders in 1945; decolonization, communism in Asia and the Arab–Israeli conflict were accelerated, not created.",place:'Potsdam',yr:'1945',t:'Imposed or accelerated?',kind:'drag',n:8,time:12,
+how:'Drag each card into the right box, or tap a box (keys 1 and 2). Quick answers earn bonus points. Wrong answers show why, and the card comes back once.',
+bins:[{t:'Imposed by defeat',s:'in 1945'},{t:'Accelerated by the war',s:'over decades'}],
+brief:["Casablanca, January 1943: the Allies demanded unconditional surrender. Germany surrendered on 7–8 May 1945, Japan on 2 September 1945.",
+"Germany: denazification and four-power occupation; in 1949 the western zones became the FRG (May) and the Soviet zone the GDR (October). Italy: Mussolini removed in 1943, monarchy abolished by referendum in June 1946, republican constitution in 1948. Japan: MacArthur's occupation (1945–52) and the 1947 constitution, with the emperor a symbol and war renounced in Article 9.",
+"Yalta and Potsdam moved Poland west to the Oder–Neisse line; about 12 million ethnic Germans fled or were expelled.",
+"Defeating fascism did not bring universal democracy: Soviet-backed dictatorships spread, and authoritarian regimes in Spain and Portugal survived.",
+"The IB skill: separate what defeat imposed in 1945 from what the war accelerated, such as decolonization, communism in Asia and the Arab–Israeli conflict."],
+items:[
+{t:"Denazification and four-power occupation of Germany",b:0,x:"A direct result of defeat: the Allies took over the whole country in 1945."},
+{t:"Berlin split into four sectors deep inside the Soviet zone",b:0,x:"French in the northwest, British in the west (Gatow), American in the southwest (Tempelhof), Soviet across the east."},
+{t:"Poland's border moved west to the Oder–Neisse line",b:0,x:"Decided at Yalta and Potsdam without giving affected populations an equal voice."},
+{t:"About 12 million ethnic Germans flee or are expelled",b:0,x:"An immediate consequence of the imposed border shifts."},
+{t:"Japan's 1947 constitution renounces war in Article 9",b:0,x:"Written under MacArthur's occupation: regime change imposed by defeat."},
+{t:"Italy's referendum abolishes the monarchy (June 1946)",b:0,x:"Axis regime change after defeat; a republican constitution followed in 1948."},
+{t:"Korea split into Soviet and US zones at the 38th parallel",b:0,x:"The division came from the 1945 surrender arrangements, then hardened in the Cold War."},
+{t:"India and Pakistan become independent (August 1947)",b:1,x:"The war intensified an existing struggle and drained Britain's capacity to hold on."},
+{t:"17 African nations become independent in 1960",b:1,x:"Part of a longer process driven by nationalist organizing, imperial weakness and international pressure."},
+{t:"Mao proclaims the People's Republic of China (1949)",b:1,x:"The war weakened the Nationalists, but mismanagement, Communist organization and strategy were decisive. Not inevitable."},
+{t:"Israel is declared and war follows (May 1948)",b:1,x:"Zionism, Palestinian nationalism and mandate tensions predated WWII; the Holocaust intensified them."},
+{t:"Ho Chi Minh's war against French rule (1946–54)",b:1,x:"Japan's defeat opened a struggle over whether French colonial rule would return."},
+{t:"The Non-Aligned Movement is founded (1961)",b:1,x:"A later consequence: decolonization produced states determined to stay independent of both blocs."}]},
+
+{id:'nuremberg',hd:["A new world body", "Leaders on trial", "Rights on paper", "Change at home", "Pooling coal and steel"],take:"After Nuremberg, holding office or following orders no longer shielded leaders, though justice was selective.",place:'Nuremberg',yr:'1946',t:'Fact-check desk',kind:'stamp',n:8,time:11,
+how:'Each document makes a claim. Stamp it TRUE or FALSE (keys T and F). False documents are corrected on the spot, and missed ones come back once.',
+brief:["UN: 50 states signed the Charter on 26 June 1945 (Poland later, making 51); in force 24 October 1945. It replaced League unanimity with vetoes for the US, USSR, UK, France and China (then the Republic of China).",
+"Nuremberg (London Charter 8 August 1945; trial 20 November 1945–1 October 1946): 24 indicted, 22 tried, 19 convicted, 3 acquitted, 12 sentenced to death. Later US trials: 199 defendants, 161 convictions. Tokyo (1946–48): 28 tried, 7 executed, including Tojo. Justice was selective, and “crimes against peace” were retroactive.",
+"Genocide Convention 9 December 1948; Universal Declaration of Human Rights 10 December 1948, a declaration rather than a binding treaty.",
+"Home fronts: Labour won 393 seats in July 1945 and, guided by the 1942 Beveridge Report, opened the NHS in 1948. Vargas was removed in Brazil in October 1945. Women voted in France (1944/45), Italy and Japan (1946). US Executive Order 9981 (1948) began military desegregation; 9066 (1942) incarcerated Japanese Americans.",
+"Six nations pooled coal and steel in the ECSC (Treaty of Paris 1951); the 1957 Treaties of Rome created the EEC, forerunner of the EU."],
+docs:[
+{s:'The United Nations had 51 founding members.',t:1,x:'50 signed on 26 June 1945; Poland signed later.'},
+{s:'The UN Charter came into force on 26 June 1945.',t:0,x:'It was signed on 26 June and came into force on 24 October 1945.'},
+{s:'The US, USSR, UK, France and China hold permanent Security Council vetoes.',t:1,x:'The veto kept the great powers inside the system, but often deadlocked it.'},
+{s:'The UN kept the League of Nations rule of unanimity.',t:0,x:'It replaced unanimity with great-power vetoes: realism over idealism.'},
+{s:'The main Nuremberg trial convicted 19, acquitted 3 and sentenced 12 to death.',t:1,x:'22 were tried on four charges, including crimes against humanity.'},
+{s:'The Tokyo Tribunal executed all 28 defendants.',t:0,x:'28 were tried and 7 executed, including former Prime Minister Tojo.'},
+{s:'The Genocide Convention was adopted one day before the Universal Declaration of Human Rights.',t:1,x:'9 and 10 December 1948.'},
+{s:'The Universal Declaration of Human Rights is a binding treaty.',t:0,x:'It is a declaration of universal standards, not a binding treaty.'},
+{s:"Labour won 393 seats in July 1945, replacing Churchill's government.",t:1,x:'Voters separated war leadership from the peace they wanted.'},
+{s:"Britain's National Health Service opened in 1942.",t:0,x:'The Beveridge Report came in 1942; the NHS opened in 1948.'},
+{s:'Executive Order 9066 led to the incarceration of Japanese Americans.',t:1,x:'1942: security claims overrode civil liberties even in a democracy.'},
+{s:'Executive Order 9981 interned Japanese Americans.',t:0,x:'9981 (1948) began desegregation of the armed forces.'},
+{s:'Six nations founded the ECSC under the 1951 Treaty of Paris.',t:1,x:'France, West Germany, Italy, Belgium, the Netherlands and Luxembourg.'},
+{s:'The European Union was created in 1945.',t:0,x:'The ECSC came in 1951 and the EEC in 1957; the EU came later.'},
+{s:'The National Security Act of 1947 created NATO.',t:0,x:'It created the National Security Council and the CIA; NATO came in 1949.'},
+{s:"Brazil's Getúlio Vargas was removed in October 1945.",t:1,x:'Fighting dictatorship abroad exposed his Estado Novo at home.'},
+{s:"Article 9 of Japan's 1947 constitution renounces war.",t:1,x:'The emperor was kept only as a symbolic figure.'},
+{s:'Women in Italy first voted in 1918.',t:0,x:'Italian women voted in the 1946 referendum and constituent elections.'}]},
+
+{id:'berlin',hd:["The alliance cracks", "Salami tactics", "Containment is born", "Money as a weapon", "From blockade to blocs"],take:"Soviet security fears and Soviet domination worked together, and the Cold War hardened through decisions, not automatically.",place:'Berlin',yr:'1948',t:'Airlift',kind:'air',n:6,
+how:'Tap the plane carrying the right answer to land it in Berlin (keys 1–3, top to bottom). Pick the wrong plane and headquarters radios the answer, so you can still land the right one.',
+brief:["With the common enemy gone, disputes over Germany, Poland, reparations and elections broke the alliance. The Cold War was not automatic: decisions in 1946–55 hardened it.",
+"Salami tactics: Soviet-backed communists took the police and key ministries, rigged elections and repressed rivals across Poland, Romania, Bulgaria, Hungary, Czechoslovakia and eastern Germany. Czechoslovakia's coup came in February 1948. Tito's Yugoslavia broke with Stalin in 1948.",
+"Kennan's Long Telegram (22 February 1946) laid the basis for containment; Churchill's Iron Curtain speech followed in March 1946.",
+"Truman Doctrine (March 1947): $400 million for Greece and Turkey. Marshall Plan (signed 3 April 1948): about $13 billion to 16 nations.",
+"Berlin Blockade (June 1948–May 1949), sparked by reparations and Western currency reform → NATO (April 1949, 12 members) → Soviet atomic test (August 1949) → Warsaw Pact (May 1955). The 1947 National Security Act created the NSC and CIA."],
+qs:[
+{q:'How communists took over Eastern Europe',a:['Salami tactics','Rollback','Appeasement'],x:'Control the police and key ministries, rig elections, repress opponents.'},
+{q:'The state that broke with Stalin in 1948',a:['Yugoslavia','Hungary','Bulgaria'],x:"Tito's split showed Soviet control was not absolute."},
+{q:"The policy Kennan's Long Telegram inspired",a:['Containment','Appeasement','Isolation'],x:'22 February 1946: Soviet power ignored persuasion but yielded to firm counterforce.'},
+{q:'Truman Doctrine aid to Greece and Turkey',a:['$400 million','$13 billion','$3.75 billion'],x:'March 1947: support for governments threatened by communism.'},
+{q:'Total Marshall Plan aid',a:['About $13 billion','$400 million','$8.5 billion'],x:'To 16 Western European nations; Soviet rejection deepened the divide.'},
+{q:"NATO's founding members in 1949",a:['12','16','51'],x:'Including the United States and Canada.'},
+{q:'The trigger for the Warsaw Pact (1955)',a:['West Germany joins NATO','The Marshall Plan','The Berlin Airlift'],x:'It formalised the Soviet-led bloc in May 1955.'},
+{q:'When the US nuclear monopoly ended',a:['August 1949','August 1945','May 1955'],x:'The first Soviet atomic test. Mature MAD came later.'},
+{q:'The 1947 law that created the CIA',a:['National Security Act','Truman Doctrine','Marshall Plan'],x:'It also created the National Security Council.'},
+{q:'Site of the communist coup of February 1948',a:['Czechoslovakia','Poland','Greece'],x:'Proof that coalition politics could give way to monopoly rule.'},
+{q:'The Berlin sector holding Tempelhof',a:['American','British','Soviet'],x:'The British sector in the west held Gatow airfield.'},
+{q:'What sparked the Berlin Blockade',a:['Currency reform','Korean War','Soviet A-bomb'],x:'Disputes over reparations and Western currency reform ended four-power rule.'}]},
+
+{id:'bandung',hd:["A promise with a catch", "India pushes back", "Empire's prestige shatters", "Two qualifications"],take:"WWII accelerated, rather than invented, the end of empire, and many new states refused to pick a bloc.",place:'Bandung',yr:'1955',t:'End of empire',kind:'memory',
+how:'Flip two cards at a time to match each place (blue border) with what happened there (red border). Every match explains itself in the dispatch box.',
+brief:["Atlantic Charter (9–12 August 1941, Placentia Bay): Clause Three promised all peoples the right to choose their government. Churchill said it applied only to Nazi-occupied Europe.",
+"Gandhi wrote to Roosevelt in 1942 and launched Quit India while 2.5 million Indian volunteers served the Allies. At Tehran (1943) Roosevelt sided with Stalin against returning Indochina to France.",
+"Japanese occupation shattered European prestige. In 1945 Keynes warned that without US credit Britain would have to abandon garrisons across the Middle East, Asia and the Mediterranean.",
+"Two qualifications: nationalism predated WWII (the war accelerated it), and European powers often fought to rebuild their empires. Within three decades the number of sovereign states more than doubled."],
+pairs:[
+{l:'India and Pakistan',r:'Partitioned, August 1947',x:'The war intensified an existing struggle and exhausted Britain.'},
+{l:'Burma and Ceylon',r:'Independent in 1948',x:'They followed India and Pakistan out of the British Empire.'},
+{l:'Indonesia',r:'Dutch give way, Dec 1949',x:'Independence was proclaimed in August 1945; armed resistance and US pressure ended Dutch rule.'},
+{l:'Vietnam',r:'French defeated, 1954',x:'Ho Chi Minh declared independence in September 1945; the First Indochina War ran 1946–54.'},
+{l:'Africa',r:'17 nations free in 1960',x:'Decolonization surged in the 1950s and 1960s.'},
+{l:'China',r:'PRC proclaimed 1 Oct 1949',x:'Civil war resumed in 1946; the Nationalists retreated to Taiwan.'},
+{l:'Korea',r:'Split at the 38th parallel',x:'Rival governments in 1948; North Korea invaded the south in 1950.'},
+{l:'Israel',r:'Declared 14 May 1948',x:'More than 700,000 Palestinians were displaced (the Nakba). The UN had recommended partition in 1947.'},
+{l:'Bandung Conference',r:'29 Asian and African states, 1955',x:'Cooperation, development and anti-colonialism, outside both blocs.'},
+{l:'Non-Aligned Movement',r:'Formally founded 1961',x:'New states asserted autonomy in the UN General Assembly.'},
+{l:'Atlantic Charter',r:'All peoples choose their government',x:'Clause Three, August 1941: nationalists seized on the contradiction.'},
+{l:'Quit India',r:"Gandhi's 1942 campaign",x:'Launched even as 2.5 million Indian volunteers served in Allied forces.'}]},
+
+{id:'line',hd:["Order matters", "Learn as you place"],take:"The postwar order was built step by step from 1943 to 1955, and parts of it lasted until 1971 and beyond.",place:'The long view',yr:'1941–71',t:'Timeline',kind:'chrono',n:7,
+how:'A new event appears at the top. Tap the gap where you think it belongs. If you\'re off, it slides into its real place, so your finished line is always correct.',
+brief:["The settlement was built in a sequence: Bretton Woods and the Percentages Agreement came before Yalta; the Long Telegram before the Truman Doctrine; NATO before the Warsaw Pact.",
+"Use what you learned at earlier stops. Every event you place shows its date, so the line itself becomes your revision sheet."],
+ev:[
+{t:'Atlantic Charter issued off Newfoundland',d:'Aug 1941',k:1941.08},
+{t:'Casablanca: unconditional surrender demanded',d:'Jan 1943',k:1943.01},
+{t:'Bretton Woods Conference',d:'Jul 1944',k:1944.07},
+{t:'Churchill–Stalin Percentages Agreement',d:'9 Oct 1944',k:1944.10},
+{t:'Yalta Conference',d:'Feb 1945',k:1945.02},
+{t:'Germany surrenders',d:'7–8 May 1945',k:1945.05},
+{t:'50 states sign the UN Charter',d:'26 Jun 1945',k:1945.06},
+{t:'Potsdam Conference',d:'Jul–Aug 1945',k:1945.07},
+{t:'Japan surrenders',d:'2 Sep 1945',k:1945.09},
+{t:'UN Charter comes into force',d:'24 Oct 1945',k:1945.10},
+{t:'Nuremberg tribunal opens',d:'20 Nov 1945',k:1945.11},
+{t:"Kennan's Long Telegram",d:'22 Feb 1946',k:1946.02},
+{t:"Churchill's Iron Curtain speech",d:'Mar 1946',k:1946.03},
+{t:'Italy votes to abolish its monarchy',d:'Jun 1946',k:1946.06},
+{t:'Truman Doctrine',d:'Mar 1947',k:1947.03},
+{t:'India and Pakistan independent',d:'Aug 1947',k:1947.08},
+{t:'Communist coup in Czechoslovakia',d:'Feb 1948',k:1948.02},
+{t:'Marshall Plan signed',d:'3 Apr 1948',k:1948.04},
+{t:'Israel declares independence',d:'14 May 1948',k:1948.05},
+{t:'Berlin Blockade begins',d:'Jun 1948',k:1948.06},
+{t:'Universal Declaration of Human Rights',d:'10 Dec 1948',k:1948.12},
+{t:'NATO founded',d:'Apr 1949',k:1949.04},
+{t:'First Soviet atomic test',d:'Aug 1949',k:1949.08},
+{t:"People's Republic of China proclaimed",d:'1 Oct 1949',k:1949.10},
+{t:'North Korea invades the south',d:'1950',k:1950.5},
+{t:'Treaty of Paris creates the ECSC',d:'1951',k:1951.5},
+{t:'Warsaw Pact formed',d:'May 1955',k:1955.05},
+{t:'Treaties of Rome create the EEC',d:'1957',k:1957.5},
+{t:'17 African nations gain independence',d:'1960',k:1960.5},
+{t:'Non-Aligned Movement founded',d:'1961',k:1961.5},
+{t:'Nixon ends dollar–gold convertibility',d:'15 Aug 1971',k:1971.08}]},
+
+{id:'archive',hd:["Orthodox", "Revisionist", "Post-revisionist", "Where they agree"],take:"Each school explains part of the story; post-revisionists spread the responsibility across both superpowers.",place:'The archives',yr:'Debate',t:"Historians' showdown",kind:'drag',n:9,time:14,
+how:'Three schools of historians argue over who caused the Cold War. Drag each argument or piece of evidence to the school that uses it (keys 1–3). Missed cards come back once.',
+bins:[{t:'Orthodox',s:'1940s–50s'},{t:'Revisionist',s:'1960s–70s'},{t:'Post-revisionist',s:'1980s on'}],
+brief:["Orthodox (1940s–50s): Stalin's ideological hostility and security paranoia drove Soviet domination of Eastern Europe, forcing defensive American containment.",
+"Revisionist (1960s–70s): American capitalism needed open global markets to prevent a postwar depression, turning dollar diplomacy into an offensive empire.",
+"Post-revisionist (1980s on): mutual threat perception in a sudden power vacuum locked both superpowers into defensive escalation.",
+"Across all three: WWII liquidated the financial, military and ideological pillars of European global hegemony."],
+items:[
+{t:"Stalin's hostility forced the US into defensive containment",b:0,x:"The Orthodox core argument."},
+{t:"Evidence: broken Yalta election pledges and Kennan's Long Telegram",b:0,x:"Orthodox evidence, with salami tactics and the Berlin Blockade."},
+{t:"Evidence: salami tactics and the 1948 Berlin Blockade",b:0,x:"Read by Orthodox historians as proof of Soviet expansionism."},
+{t:"Weakness: understates Soviet devastation and the end of Lend-Lease",b:0,x:"The main criticism of the Orthodox school."},
+{t:"US capitalism needed open markets to avoid a postwar depression",b:1,x:"The Revisionist core argument."},
+{t:"Evidence: dollar supremacy at Bretton Woods and the British loan terms",b:1,x:"Revisionists see dollar diplomacy as empire-building."},
+{t:"Evidence: Marshall Plan export rules and atomic diplomacy",b:1,x:"Revisionist evidence of American economic ambition."},
+{t:"Weakness: treats Soviet policy as purely reactive",b:1,x:"Critics say Revisionists minimize Stalin's brutality."},
+{t:"Mutual fear in a power vacuum made both sides escalate",b:2,x:"The Post-revisionist core argument."},
+{t:"Evidence: declassified Soviet archives",b:2,x:"New sources fed the Post-revisionist view."},
+{t:"Evidence: the 1944 Percentages Agreement and parallel fears in both capitals",b:2,x:"Both sides behaved as security-seekers."},
+{t:"Weakness: spreads blame so wide that individual decisions blur",b:2,x:"The main criticism of the Post-revisionist school."}]},
+
+{id:'versailles',hd:["Empires fall, 1917–23", "The terms of Versailles", "A League without teeth", "The verdict"],take:"WWI changed more borders at once, but WWII's settlement lasted far longer: until 1989–91, against Versailles's collapse by 1939.",place:'Versailles',yr:'1919',t:'1919 or 1945?',kind:'drag',n:8,time:12,
+how:'The final stop compares the two settlements. Drag each card to WWI, WWII or both (keys 1–3). Missed cards come back once.',
+bins:[{t:'After WWI',s:'1919'},{t:'After WWII',s:'1945'},{t:'Both wars',s:'continuity'}],
+brief:["WWI: Tsar Nicholas II abdicated (March 1917); the Bolsheviks took power (November 1917); Brest-Litovsk (3 March 1918); Kaiser Wilhelm II abdicated (9 November 1918); the Ottoman sultanate ended in 1922 and Atatürk's republic began in 1923.",
+"Versailles (28 June 1919): Article 231 war guilt, 132 billion gold marks (1921), an army of 100,000, and Germany lost about 13% of its European territory and 10% of its population. New states included Poland, Czechoslovakia and Yugoslavia, but about 3 million Germans were left in the Sudetenland.",
+"The League (10 January 1920) lacked the US, admitted Germany only 1926–33 and the USSR from 1934, and failed over Manchuria (1931) and Abyssinia (1935–36).",
+"Overall: WWI overturned more empires and borders at once, but WWII's settlement lasted until 1989–91, while Versailles was dead by 1939."],
+items:[
+{t:"Peace treaty drawn up without the defeated powers",b:0,x:"Versailles and the other Paris treaties, 1919."},
+{t:"Only the Rhineland occupied; the army marched home intact",b:0,x:"This made the stab-in-the-back myth believable."},
+{t:"New international body launched without the United States",b:0,x:"The US Senate rejected Versailles in November 1919 and March 1920."},
+{t:"Losers' empires collapse, but Britain and France expand through mandates",b:0,x:"Sykes–Picot (1916) and San Remo (1920): Iraq, Palestine, Transjordan to Britain; Syria and Lebanon to France."},
+{t:"Reparations fixed at 132 billion gold marks",b:0,x:"London Schedule of Payments, 1921."},
+{t:"Hyperinflation: 4.2 trillion marks to the dollar",b:0,x:"November 1923."},
+{t:"Settlement dead within 20 years",b:0,x:"Hitler broke it step by step: rearmament 1935, Rhineland 1936, Anschluss 1938."},
+{t:"A “mutilated victory” helps a dictator into power",b:0,x:"Italy felt cheated of Fiume and Dalmatia; Mussolini took power in October 1922."},
+{t:"Canada's own League seat leads to the Statute of Westminster",b:0,x:"Signing Versailles separately advanced autonomy (1926 Balfour Declaration, 1931 Statute)."},
+{t:"No single peace treaty with Germany; unconditional surrender",b:1,x:"The Big Three decided at Yalta and Potsdam."},
+{t:"Germany and Japan fully occupied",b:1,x:"Germany split into four zones, then two states in 1949."},
+{t:"International body with both superpowers holding a veto",b:1,x:"The UN kept every great power inside, trading decisive action for survival."},
+{t:"Even the victors' overseas empires break up within five years",b:1,x:"India 1947, Indonesia 1949."},
+{t:"Two superpowers locked in a Cold War",b:1,x:"Tense but stable: the US and USSR never fought each other directly."},
+{t:"Lasting democracies in West Germany, Italy and Japan",b:1,x:"While communist regimes were imposed in Eastern Europe."},
+{t:"Borders and blocs hold for over four decades",b:1,x:"Until 1989–91."},
+{t:"Denazification prevents a new stab-in-the-back myth",b:1,x:"West Germany was in NATO by 1955."},
+{t:"Widened the right to vote",b:2,x:"WWI: Britain 1918, Canada 1918, US 19th Amendment 1920. WWII: France, Italy, Japan."},
+{t:"Strengthened state intervention at home",b:2,x:"Both wars normalized broad government management of economy and society."},
+{t:"Accelerated the spread of communism",b:2,x:"Russia in 1917; Eastern Europe and China after 1945."}]}
+];
+
+const RANKS=[[0,'Junior attaché'],[6,'Desk officer'],[13,'Envoy'],[20,'Ambassador'],[26,'Architect of the postwar order']];
+const KEY='coldpeace.v3';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S={best:{},hi:{},done:{},mute:false,all:false};
+let R=null;
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const starH=(n,max=3,pop)=>'<span class="stars" aria-label="'+n+' of '+max+' stars">'+Array.from({length:max},(_,k)=>`<span class="${k<n?'':'off'} ${pop&&k<n?'pop':''}" style="animation-delay:${k*.25}s">★</span>`).join('')+'</span>';
+const totStars=()=>M.reduce((s,m)=>s+(S.best[m.id]||0),0);
+const totScore=()=>M.reduce((s,m)=>s+(S.hi[m.id]||0),0);
+const rank=t=>RANKS.filter(r=>t>=r[0]).pop()[1];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const unlocked=i=>S.all||i===0||!!S.done[M[i-1].id];
+const top=()=>window.scrollTo({top:0});
+const now=()=>performance.now();
+const clock=()=>now()-R.pz-(R.paused?now()-R.ps:0);
+
+let AC=null;
+const tone=(f,d,type='sine',g=.07,at=0)=>{if(S.mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}};
+const sOk=()=>{tone(660,.12);tone(990,.18,'sine',.07,.09)};
+const sBad=()=>tone(180,.25,'triangle',.06);
+const sWin=()=>[523,659,784,1047].forEach((f,k)=>tone(f,.22,'triangle',.07,k*.12));
+
+const globe=`<svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="gc"><circle cx="100" cy="100" r="84"/></clipPath><radialGradient id="gs" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></radialGradient></defs><ellipse cx="104" cy="190" rx="70" ry="8" fill="#000" opacity=".2"/><g clip-path="url(#gc)"><rect width="100" height="200" fill="#2f63c4"/><rect x="100" width="100" height="200" fill="#e0372d"/><path d="M40 60c14-10 34-8 40 4s-6 22 4 32-8 26-22 22-14-18-24-22-12-26 2-36z" fill="#fff" opacity=".9"/><path d="M118 48c18-6 44 0 54 14s-4 22-18 22-12 12-26 10-20-14-18-26 0-16 8-20z" fill="#fff" opacity=".9"/><path d="M130 112c10-4 22 2 24 14s-8 30-18 30-14-14-14-24 0-16 8-20z" fill="#fff" opacity=".9"/><g fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"><ellipse cx="100" cy="100" rx="40" ry="84"/><ellipse cx="100" cy="100" rx="84" ry="30"/><path d="M16 100h168"/></g><rect width="200" height="200" fill="url(#gs)"/></g><path d="M100 4v192" stroke="#fff" stroke-width="4" stroke-dasharray="9 7"/><circle cx="100" cy="100" r="84" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
+const planeSVG=`<svg viewBox="0 0 90 36" aria-hidden="true"><path d="M8 18c0-3 4-5 10-5h50c8 0 16 2 20 5-4 3-12 5-20 5H18c-6 0-10-2-10-5z" fill="#eef1f4" stroke="#3a4252" stroke-width="2"/><path d="M14 13 6 3h7l12 10z" fill="#cfd5dc" stroke="#3a4252" stroke-width="2"/><path d="M40 20 30 34h9l15-14z" fill="#cfd5dc" stroke="#3a4252" stroke-width="2"/><path d="M40 16 30 6h9l15 10z" fill="#b8c0c9" stroke="#3a4252" stroke-width="2"/><g fill="#3a4252">${[48,55,62,69].map(x=>`<circle cx="${x}" cy="16" r="1.8"/>`).join('')}</g><path d="M80 13.5c4 .5 7 2 8 4.5h-8z" fill="#5d7fae"/></svg>`;
+const citySVG=`<svg class="city" viewBox="0 0 220 130" aria-hidden="true"><g fill="var(--sil)"><rect x="6" y="70" width="26" height="60"/><rect x="34" y="52" width="20" height="78"/><path d="M58 130V64h30V130z"/><path d="M73 64c-12 0-15-12-15-12h30s-3 12-15 12z"/><rect x="71" y="34" width="4" height="20"/><rect x="92" y="78" width="30" height="52"/><rect x="126" y="58" width="18" height="72"/><rect x="148" y="74" width="34" height="56"/><rect x="186" y="62" width="30" height="68"/></g><rect x="0" y="118" width="220" height="12" fill="#5b6270"/><path d="M10 124h200" stroke="#f0c44a" stroke-width="2" stroke-dasharray="10 8"/><text x="110" y="113" text-anchor="middle" font-family="Oswald,sans-serif" font-size="14" fill="#fff">Berlin · Tempelhof</text></svg>`;
+
+/* ---------- hub ---------- */
+let boardObs=null;
+function hub(){
+ cleanup();R=null;
+ const ts=totStars(),max=M.length*3,next=M.findIndex((m,i)=>unlocked(i)&&!S.done[m.id]),all=M.every(m=>S.done[m.id]);
+ app.innerHTML=`<header class="band"><div class="wrap">
+ <div><h1>Cold Peace</h1><p>Learn how World War II remade world politics by travelling through it, from Bretton Woods to Versailles. Nine stops, about 30 minutes.</p>
+ <div class="row">${next>=0?`<button class="btn" id="play">${Object.keys(S.done).length?'Continue':'Start'}: ${esc(M[next].place)}</button>`:''}<button class="btn sm g" id="snd" style="color:#fff;border-color:rgba(255,255,255,.5)">${S.mute?'Sound off':'Sound on'}</button></div></div>
+ ${globe}
+ <div class="side-r"><div>Your rank</div><div class="rank">${esc(rank(ts))}</div><div>${ts} of ${max} stars · ${totScore().toLocaleString()} influence</div><div class="meter"><i style="width:${ts/max*100}%"></i></div></div>
+ </div></header>
+ <main class="band"><div class="wrap">
+ ${all?`<div class="done-banner"><b>Campaign complete.</b> Final rank: ${esc(rank(ts))}. Replay any stop to lock the facts in and raise your stars.</div>`:''}
+ <div class="steps">${[['Declassify','Each stop opens with a short secret dossier. Tap the blacked-out lines to reveal what happened.'],['Play','Use the intel in a mini-game. Stuck? Open the dossier any time; the game pauses.'],['Remember','Mistakes show you the answer and come back once, so you leave every stop knowing it.']].map(([h,t])=>`<div><b>${h}</b><span>${t}</span></div>`).join('')}</div>
+ <div class="bhd"><h2>The route</h2><p>Finish a stop to open the next one.${S.all?'':' <button class="linkish" id="openall">Open every stop</button>'}</p></div>
+ <div class="board" id="bd"><svg class="path" id="pth"></svg>${M.map((m,i)=>{const u=unlocked(i);return `<button class="node ${u?'':'lock'} ${i===next?'cur':''}" data-m="${i}" ${u?'':'disabled'}><span class="med"><span class="yr">${esc(m.yr)}</span></span><span class="pl">${esc(m.place)}</span><b>${esc(m.t)}</b>${u?starH(S.best[m.id]||0):'<span class="pl">Locked</span>'}</button>`}).join('')}</div>
+ </div></main>
+ <footer class="band foot"><div class="wrap">Content from “Political Consequences of World War II: Comprehensive Synthesis &amp; WWI Comparison”. Progress is saved in this browser.</div></footer>`;
+ app.querySelectorAll('.node').forEach(b=>b.onclick=()=>brief(+b.dataset.m));
+ $('#play')?.addEventListener('click',()=>brief(next));
+ $('#snd').onclick=()=>{S.mute=!S.mute;save();hub()};
+ $('#openall')?.addEventListener('click',()=>{S.all=true;save();hub()});
+ const bd=$('#bd');
+ boardObs=new ResizeObserver(()=>requestAnimationFrame(()=>{if(bd.isConnected)layout(bd)}));boardObs.observe(bd);
+ top();
+}
+function layout(bd){
+ const cols=bd.clientWidth>=700?3:2,nodes=[...bd.querySelectorAll('.node')];
+ if(bd.dataset.cols!=cols){bd.dataset.cols=cols;bd.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  nodes.forEach((n,i)=>{const r=Math.floor(i/cols);let c=i%cols;if(r%2)c=cols-1-c;n.style.gridRow=r+1;n.style.gridColumn=c+1})}
+ const b=bd.getBoundingClientRect(),pts=nodes.map(n=>{const r=n.querySelector('.med').getBoundingClientRect();return [r.left+r.width/2-b.left,r.top+r.height/2-b.top]});
+ let h='';
+ for(let i=1;i<pts.length;i++){const [x1,y1]=pts[i-1],[x2,y2]=pts[i],d=S.done[M[i-1].id];
+  const path=Math.abs(y1-y2)<2?`M${x1} ${y1}L${x2} ${y2}`:`M${x1} ${y1}C${x1+(x1>b.width/2?80:-80)} ${y1},${x2+(x2>b.width/2?80:-80)} ${y2},${x2} ${y2}`;
+  h+=`<path d="${path}" fill="none" stroke="${d?'var(--gold)':'var(--line)'}" stroke-width="${d?6:4}" stroke-dasharray="${d?'0':'10 10'}" stroke-linecap="round"/>`}
+ $('#pth').innerHTML=h;
+}
+
+/* ---------- dossier (learn) ---------- */
+const intel=(m,open)=>`<div class="intel">${m.brief.map((b,k)=>`<button class="ic ${open?'open':''}" data-k="${k}" ${open?'tabindex="-1"':''}><b>${esc(m.hd[k])}</b><span class="rd">${esc(b)}</span><span class="tap">Tap to declassify</span></button>`).join('')}</div>`;
+function brief(mi){
+ cleanup();R=null;
+ const m=M[mi],seen=!!S.done[m.id];
+ app.innerHTML=`<div class="hud"><div class="wrap"><button class="btn g sm" id="home">← Map</button><span class="ht">${esc(m.place)}, ${esc(m.yr)}</span></div></div>
+ <main class="band"><div class="tele">
+ <div class="hd"><span>Secret dossier · ${esc(m.place)}</span><span>Best ${starH(S.best[m.id]||0)}</span></div>
+ <h2>${esc(m.t)}</h2>
+ <p class="lede">Declassify every line of intel. You'll use it in the game, and you can reopen this dossier while you play.</p>
+ ${intel(m,seen)}
+ <div class="how"><b>How to play</b><span>${esc(m.how)}</span></div>
+ <div class="row"><button class="btn b" id="go" ${seen?'':'disabled'}>Play</button><span class="hint" id="cnt"></span>${seen?'':'<button class="linkish" id="all">Reveal all</button>'}</div>
+ </div></main>`;
+ $('#home').onclick=hub;$('#go').onclick=()=>start(mi);
+ const cards=[...app.querySelectorAll('.ic')],cnt=$('#cnt');
+ const upd=()=>{const o=cards.filter(c=>c.classList.contains('open')).length;cnt.textContent=o<cards.length?`${o} of ${cards.length} declassified`:'All intel declassified';if(o===cards.length&&$('#go').disabled){$('#go').disabled=false;$('#go').focus({preventScroll:true})}};
+ cards.forEach(c=>c.onclick=()=>{if(c.classList.contains('open'))return;c.classList.add('open');tone(520+cards.indexOf(c)*80,.1,'triangle',.05);upd()});
+ $('#all')?.addEventListener('click',()=>{cards.forEach(c=>c.classList.add('open'));upd()});
+ upd();top();
+}
+
+/* ---------- shell ---------- */
+function cleanup(){
+ if(boardObs){boardObs.disconnect();boardObs=null}
+ if(!R)return;cancelAnimationFrame(R.raf);R.timers.forEach(clearTimeout);R.timers=[];R.key=null;
+}
+const later=(f,ms)=>{const id=setTimeout(f,ms);R.timers.push(id);return id};
+function start(mi){
+ cleanup();const m=M[mi];
+ R={mi,m,score:0,combo:0,best:0,ok:0,first:0,base:1,n:1,i:0,missed:[],timers:[],raf:0,key:null,ended:false,frac:null,paused:false,pz:0,ps:0};
+ app.innerHTML=`<div class="hud"><div class="wrap"><button class="btn g sm" id="home">← Map</button><span class="ht">${esc(m.t)}</span><button class="btn g sm" id="dos">Dossier</button><span class="cb" id="cb"></span><span class="sc" id="sc">0</span><button class="btn g sm" id="snd">${S.mute?'Sound off':'Sound on'}</button><div class="prog"><i id="pg"></i></div></div></div>
+ <main class="arena" id="ar"><div id="stage"></div><div class="disp" id="disp" role="status">Dispatches from headquarters appear here: every answer comes with the fact behind it.</div></main>
+ <div class="dlg" id="dlg" hidden><div class="dlgp" role="dialog" aria-modal="true" aria-labelledby="dlgh"><div class="row" style="justify-content:space-between"><h2 id="dlgh">Dossier: ${esc(m.place)}</h2><button class="btn b sm" id="dlgx">Back to the game</button></div><p class="hint">Game paused.</p>${intel(m,true)}</div></div>`;
+ $('#home').onclick=hub;
+ $('#snd').onclick=e=>{S.mute=!S.mute;save();e.target.textContent=S.mute?'Sound off':'Sound on'};
+ $('#dos').onclick=()=>dossier(true);$('#dlgx').onclick=()=>dossier(false);
+ $('#dlg').onclick=e=>{if(e.target.id==='dlg')dossier(false)};
+ ({catch:pCatch,drag:pDrag,stamp:pStamp,air:pAir,memory:pMem,chrono:pChrono,napkin:pNap})[m.kind]($('#stage'));
+ hud();top();
+}
+function dossier(on){
+ if(!R||R.ended)return;
+ if(on&&!R.paused){R.paused=true;R.ps=now();$('#dlg').hidden=false;$('#dlgx').focus()}
+ else if(!on&&R.paused){R.pz+=now()-R.ps;R.paused=false;$('#dlg').hidden=true;$('#dos').focus({preventScroll:true})}
+}
+function hud(){
+ if(!R)return;
+ $('#sc').textContent=R.score.toLocaleString();
+ const mult=Math.min(4,1+Math.floor(R.combo/3));
+ $('#cb').textContent=R.combo>=2?`${R.combo} streak · ×${mult}`:'';
+ $('#pg').style.width=Math.min(100,R.i/R.n*100)+'%';
+}
+function disp(t,ok,head){const d=$('#disp');if(!d)return;d.className='disp '+(ok?'ok':'no');d.innerHTML=`<b>${head||(ok?'✓ Correct.':'✗ Not quite.')}</b> ${esc(t)}`}
+function floatTxt(el,t,ok){const r=(el||$('#stage')).getBoundingClientRect(),d=document.createElement('div');d.className='flt'+(ok?'':' no');d.textContent=t;d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height/3+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function good(x,el,bonus=0,first=true){
+ R.ok++;if(first){R.first++;R.combo++}R.best=Math.max(R.best,R.combo);
+ const mult=Math.min(4,1+Math.floor(R.combo/3)),pts=first?(100+bonus)*mult:40;R.score+=pts;
+ floatTxt(el,'+'+pts+(first&&mult>1?' ×'+mult:''),true);sOk();disp(x,true,first?'✓ Correct.':'✓ Got it this time.');hud();
+}
+function bad(q,a,x,el){
+ R.combo=0;if(!R.missed.some(m=>m.q===q))R.missed.push({q,a,x});
+ floatTxt(el,'✗',false);sBad();disp((a?'The answer is '+a+'. ':'')+x,false);
+ if(!RM){const ar=$('#ar');ar.classList.remove('shake');void ar.offsetWidth;ar.classList.add('shake')}
+ hud();
+}
+/* missed items return once */
+const requeue=(list,it)=>{if(!it.re){list.push({...it,re:true});R.n=list.length;hud()}};
+const again=it=>it.re?'<span class="again">Second look</span>':'';
+
+/* ---------- results ---------- */
+function finish(){
+ if(!R||R.ended)return;R.ended=true;cancelAnimationFrame(R.raf);R.timers.forEach(clearTimeout);R.timers=[];R.key=null;
+ const {m,mi}=R,f=R.frac!=null?R.frac:R.first/R.base,n=f>=.85?3:f>=.6?2:1;
+ const prevH=S.hi[m.id]||0,before=rank(totStars()),newHi=R.score>prevH;
+ S.best[m.id]=Math.max(S.best[m.id]||0,n);S.hi[m.id]=Math.max(prevH,R.score);S.done[m.id]=true;save();
+ const after=rank(totStars()),nx=mi+1<M.length?mi+1:-1;
+ const title=n===3?'Mastered':n===2?'Well learned':'Stop complete';
+ app.innerHTML=`<div class="hud"><div class="wrap"><button class="btn g sm" id="home">← Map</button><span class="ht">${esc(m.t)}</span></div></div>
+ <main class="band"><div class="tele res">
+ <div class="hd"><span>Mission report · ${esc(m.place)}</span><span>Best ${starH(S.best[m.id])}</span></div>
+ ${starH(n,3,!RM)}
+ <h2>${title}</h2>
+ <div class="stat"><span><b>${R.score.toLocaleString()}</b>influence${newHi&&prevH?' (new best)':''}</span><span><b>${Math.round(f*100)}%</b>${m.kind==='memory'?'efficiency':m.kind==='napkin'?'accuracy':'right first time'}</span>${m.kind==='memory'?`<span><b>${R.moves}</b>moves</span>`:`<span><b>${R.best}</b>best streak</span>`}</div>
+ ${after!==before?`<p class="big">Promoted to ${esc(after)}</p>`:''}
+ <div class="take"><b>What this stop teaches</b>${esc(m.take)}</div>
+ <div class="row" style="justify-content:center">${nx>=0?`<button class="btn b" id="nx">Next stop: ${esc(M[nx].place)} →</button>`:''}<button class="btn ${nx<0?'b':'g'}" id="again">Play again</button><button class="btn g" id="hb">Map</button></div>
+ ${R.missed.length?`<div class="review"><h3>Worth another look</h3><ul>${R.missed.map(x=>`<li><b>${esc(x.q)}</b>${x.a?' → '+esc(x.a):''}${x.x?`<div class="x">${esc(x.x)}</div>`:''}</li>`).join('')}</ul></div>`:''}
+ </div></main>`;
+ $('#home').onclick=hub;$('#hb').onclick=hub;$('#again').onclick=()=>start(mi);
+ $('#nx')?.addEventListener('click',()=>brief(nx));
+ if(n===3){sWin();confetti()}else sOk();
+ top();($('#nx')||$('#again')).focus({preventScroll:true});
+ R=null;
+}
+function confetti(){if(RM)return;const c=['#1f4fa8','#c8231b','#f0c44a','#ffffff'];for(let k=0;k<50;k++){const s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'vw';s.style.background=c[k%4];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.2+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3200)}}
+
+/* ---------- game: catch ---------- */
+function pCatch(st){
+ const qs=shuf(R.m.qs).slice(0,R.m.n);R.base=R.n=qs.length;
+ st.innerHTML=`<div class="qban" id="qb"></div><div class="field" id="fd"><div class="vault" id="vt">US Treasury</div></div><p class="hint">Move the vault with your mouse, finger or the ← → keys. Not sure? Open the dossier; the coins freeze.</p>`;
+ const fd=$('#fd'),vt=$('#vt');let bx=50,coins=[],q,last=0,live=false,sp=20;
+ const setB=()=>{vt.style.left=bx+'%'};
+ fd.onpointermove=fd.onpointerdown=e=>{if(R.paused)return;const r=fd.getBoundingClientRect();bx=Math.min(92,Math.max(8,(e.clientX-r.left)/r.width*100));setB()};
+ R.key=e=>{if(e.key==='ArrowLeft'){bx=Math.max(8,bx-9);setB();e.preventDefault()}if(e.key==='ArrowRight'){bx=Math.min(92,bx+9);setB();e.preventDefault()}};
+ const next=()=>{
+  coins.forEach(c=>c.el.remove());coins=[];
+  if(R.i>=qs.length)return finish();
+  q=qs[R.i];q.miss=false;$('#qb').innerHTML=`<small>${again(q)}Catch the coin that answers question ${R.i+1} of ${qs.length}</small>${esc(q.q)}`;
+  const lanes=shuf([12.5,37.5,62.5,87.5]),del=shuf([0,.9,1.8,2.7]);sp=100/(6.2-Math.min(R.i,6)*.2);
+  coins=q.a.map((t,k)=>{const el=document.createElement('div');el.className='coin';el.textContent=t;el.style.left=lanes[k]+'%';fd.appendChild(el);return {el,x:lanes[k],y:-14,d:del[k],ok:k===0,t}});
+  live=true;last=clock();R.raf=requestAnimationFrame(loop);
+ };
+ const resolve=()=>{live=false;if(q.miss)requeue(qs,q);R.i++;hud();coins.forEach(c=>c.el.classList.add('fade'));later(next,q.miss?2200:1000)};
+ const loop=()=>{
+  if(!live||!R||R.ended)return;const c0=clock(),dt=Math.min(.05,(c0-last)/1000);last=c0;
+  for(const c of coins.slice()){
+   if(c.d>0){c.d-=dt;continue}
+   c.y+=sp*dt;c.el.style.top=c.y+'%';
+   if(c.y>78&&c.y<93&&Math.abs(c.x-bx)<13){
+    coins.splice(coins.indexOf(c),1);c.el.classList.add('caught');later(()=>c.el.remove(),400);
+    if(c.ok){good(q.x,vt,0,!q.miss&&!q.re);resolve();return}
+    q.miss=true;bad(q.q,q.a[0],`Not ${c.t}. Catch the ${q.a[0]} coin! ${q.x}`,vt);
+    coins.filter(o=>o.ok).forEach(o=>o.el.classList.add('glow'));
+   }else if(c.y>110){
+    coins.splice(coins.indexOf(c),1);c.el.remove();
+    if(c.ok){q.miss=true;bad(q.q,q.a[0],q.x+' This one will come back.',vt);resolve();return}
+   }
+  }
+  R.raf=requestAnimationFrame(loop);
+ };
+ setB();next();
+}
+
+/* ---------- game: drag sort ---------- */
+function pDrag(st){
+ const m=R.m,items=shuf(m.items).slice(0,m.n),dur=m.time*1000;R.base=R.n=items.length;
+ st.innerHTML=`<div class="deck"><div class="cnt" id="cnt"></div><div class="card" id="cd"></div><div class="tbar" title="Speed bonus"><i id="tm"></i></div></div>
+ <div class="zones z${m.bins.length}">${m.bins.map((b,k)=>`<button class="zone" data-k="${k}"><b>${esc(b.t)}</b><small>${esc(b.s)}</small><span class="kbd">${k+1}</span></button>`).join('')}</div>
+ <p class="hint">Drag the card into a box, tap a box, or press ${m.bins.map((_,k)=>k+1).join(', ')}. The gold bar is a speed bonus, not a deadline.</p>`;
+ const cd=$('#cd'),zs=[...st.querySelectorAll('.zone')];let it,locked=true,t0=0,drag=false,sx=0,sy=0,hot=-1;
+ const show=()=>{
+  if(R.i>=items.length)return finish();
+  it=items[R.i];locked=false;cd.className='card';void cd.offsetWidth;cd.className='card in';cd.style.transform='';cd.innerHTML=again(it)+esc(it.t);
+  $('#cnt').textContent=`Card ${R.i+1} of ${items.length}`;zs.forEach(z=>z.classList.remove('ok','no','hot'));t0=clock();tick();
+ };
+ const tick=()=>{if(locked||!R||R.ended)return;const f=1-(clock()-t0)/dur;$('#tm').style.width=Math.max(0,f*100)+'%';R.raf=requestAnimationFrame(tick)};
+ const choose=k=>{
+  if(locked||R.paused)return;locked=true;drag=false;cancelAnimationFrame(R.raf);
+  const ok=k===it.b,left=Math.max(0,1-(clock()-t0)/dur);
+  zs[it.b].classList.add('ok');if(!ok)zs[k].classList.add('no');
+  const tz=zs[it.b].getBoundingClientRect(),cr=cd.getBoundingClientRect();
+  cd.classList.remove('in','grab');cd.classList.add('fly');
+  cd.style.transform=`translate(${tz.left+tz.width/2-cr.left-cr.width/2}px,${tz.top+tz.height/2-cr.top-cr.height/2}px) scale(.3)`;
+  if(ok)good(it.x,zs[k],it.re?0:Math.round(left*60),!it.re);else{bad(it.t,m.bins[it.b].t,it.x,zs[it.b]);requeue(items,it)}
+  R.i++;hud();later(show,ok?1100:2600);
+ };
+ cd.onpointerdown=e=>{if(locked||R.paused)return;drag=true;sx=e.clientX;sy=e.clientY;cd.setPointerCapture(e.pointerId);cd.classList.add('grab');cd.classList.remove('in')};
+ cd.onpointermove=e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;cd.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/25}deg)`;
+  hot=zs.findIndex(z=>{const r=z.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});zs.forEach((z,j)=>z.classList.toggle('hot',j===hot))};
+ cd.onpointerup=cd.onpointercancel=()=>{if(!drag)return;drag=false;cd.classList.remove('grab');zs.forEach(z=>z.classList.remove('hot'));if(hot>=0){const k=hot;hot=-1;choose(k)}else cd.style.transform=''};
+ zs.forEach((z,k)=>z.onclick=()=>choose(k));
+ R.key=e=>{const k=+e.key-1;if(k>=0&&k<zs.length)choose(k)};
+ show();
+}
+
+/* ---------- game: stamp desk ---------- */
+function pStamp(st){
+ const m=R.m,docs=shuf(m.docs).slice(0,m.n),dur=m.time*1000;R.base=R.n=docs.length;
+ st.innerHTML=`<div class="desk"><div class="paper" id="pp"></div></div><div class="stamps"><button class="st t" id="bt">TRUE <small>T</small></button><button class="st f" id="bf">FALSE <small>F</small></button></div><p class="hint">The gold bar is a speed bonus, not a deadline. Check the dossier if you're unsure.</p>`;
+ const pp=$('#pp');let d,locked=true,t0=0;
+ const show=()=>{
+  if(R.i>=docs.length)return finish();
+  d=docs[R.i];locked=false;pp.className='paper';void pp.offsetWidth;pp.className='paper in';
+  pp.innerHTML=`<div class="ph"><span>${again(d)}Fact check ${R.i+1} of ${docs.length}</span><span>Nuremberg, 1946</span></div><div class="tbar"><i id="tm"></i></div><p>${esc(d.s)}</p>`;
+  t0=clock();tick();
+ };
+ const tick=()=>{if(locked||!R||R.ended)return;const f=1-(clock()-t0)/dur,tm=$('#tm');if(tm)tm.style.width=Math.max(0,f*100)+'%';R.raf=requestAnimationFrame(tick)};
+ const stamp=v=>{
+  if(locked||R.paused)return;locked=true;cancelAnimationFrame(R.raf);
+  const left=Math.max(0,1-(clock()-t0)/dur),mk=document.createElement('div');
+  mk.className='mark '+(v?'t':'f');mk.textContent=v?'TRUE':'FALSE';pp.appendChild(mk);
+  const ok=v===d.t,el=v===1?$('#bt'):$('#bf');
+  if(ok)good((d.t?'True. ':'False. ')+d.x,el,d.re?0:Math.round(left*60),!d.re);
+  else{bad(d.s,d.t?'True':'False',d.x,el);requeue(docs,d);const fx=document.createElement('p');fx.className='fix';fx.textContent=(d.t?'Actually true: ':'Correction: ')+d.x;pp.appendChild(fx)}
+  R.i++;hud();
+  later(()=>pp.classList.add('out'),ok?900:3000);
+  later(show,ok?1300:3400);
+ };
+ $('#bt').onclick=()=>stamp(1);$('#bf').onclick=()=>stamp(0);
+ R.key=e=>{const k=e.key.toLowerCase();if(k==='t'||k==='arrowleft')stamp(1);if(k==='f'||k==='arrowright')stamp(0)};
+ show();
+}
+
+/* ---------- game: airlift ---------- */
+function pAir(st){
+ const m=R.m,qs=shuf(m.qs).slice(0,m.n);R.base=R.n=qs.length;
+ st.innerHTML=`<div class="qban" id="qb"></div><div class="sky" id="sk">${citySVG}<div class="supply">Berlin supplies<div><i id="sup" style="width:0"></i></div></div></div><p class="hint">Tap a plane, or press 1, 2 or 3 for the top, middle or bottom plane. Open the dossier to freeze the sky.</p>`;
+ const sk=$('#sk'),lanes=[8,34,60];let planes=[],q,live=false,last=0;
+ const next=()=>{
+  planes.forEach(p=>p.el.remove());planes=[];
+  if(R.i>=qs.length)return finish();
+  q=qs[R.i];q.miss=false;$('#qb').innerHTML=`<small>${again(q)}Land the plane carrying the answer: ${R.i+1} of ${qs.length}</small>${esc(q.q)}`;
+  const ln=shuf([0,1,2]),del=shuf([0,1.3,2.6]);
+  planes=q.a.map((t,k)=>{const el=document.createElement('button');el.className='plane';el.innerHTML=`${planeSVG}<span class="tag"><span class="ln">${ln[k]+1}</span>${esc(t)}</span>`;el.style.top=lanes[ln[k]]+'%';sk.appendChild(el);
+   const p={el,lane:ln[k],x:-(el.offsetWidth+20),d:del[k],ok:k===0,t,gone:false};el.style.transform=`translateX(${p.x}px)`;el.onclick=()=>hit(p);return p});
+  live=true;last=clock();R.raf=requestAnimationFrame(loop);
+ };
+ const resolve=()=>{live=false;if(q.miss)requeue(qs,q);R.i++;hud();planes.forEach(p=>{if(!p.gone){p.gone=true;p.el.classList.add('away')}});later(next,q.miss?2200:1300)};
+ const hit=p=>{
+  if(!live||p.gone||p.d>0||R.paused)return;p.gone=true;
+  if(p.ok){
+   const W=sk.clientWidth,H=sk.clientHeight;p.el.classList.add('land');
+   p.el.style.transform=`translate(${W*.72}px,${H*.86-p.el.offsetTop-p.el.offsetHeight/2}px) scale(.35)`;
+   good(q.x,p.el,0,!q.miss&&!q.re);$('#sup').style.width=Math.min(100,R.ok/R.base*100)+'%';resolve();
+  }else{q.miss=true;p.el.classList.add('back');bad(q.q,q.a[0],`That plane carried ${p.t}. Land the ${q.a[0]} plane! ${q.x}`,p.el);planes.filter(o=>o.ok).forEach(o=>o.el.classList.add('glow'))}
+ };
+ const loop=()=>{
+  if(!live||!R||R.ended)return;const c0=clock(),dt=Math.min(.05,(c0-last)/1000);last=c0;const W=sk.clientWidth,v=(W+260)/(9-Math.min(R.i,6)*.3);
+  for(const p of planes){
+   if(p.gone)continue;if(p.d>0){p.d-=dt;continue}
+   p.x+=v*dt;p.el.style.transform=`translateX(${p.x}px)`;
+   if(p.x>W){p.gone=true;p.el.classList.add('away');if(p.ok){q.miss=true;bad(q.q,q.a[0],`The right plane flew past Berlin. ${q.x} This one will come back.`,sk);resolve();return}}
+  }
+  R.raf=requestAnimationFrame(loop);
+ };
+ R.key=e=>{const k=+e.key-1;if(k>=0&&k<3){const p=planes.find(p=>p.lane===k&&!p.gone&&p.d<=0);if(p)hit(p)}};
+ next();
+}
+
+/* ---------- game: memory ---------- */
+function pMem(st){
+ const ps=shuf(R.m.pairs).slice(0,8);R.n=8;R.moves=0;
+ const cards=shuf(ps.flatMap((p,i)=>[{i,s:0,t:p.l},{i,s:1,t:p.r}]));
+ st.innerHTML=`<div class="memhd"><span>Match all 8 pairs</span><span id="mv">Moves: 0</span></div><div class="mem">${cards.map((c,k)=>`<button class="mc" data-k="${k}" aria-label="Hidden card ${k+1}"><span class="in"><span class="fc back"></span><span class="fc front s${c.s}">${esc(c.t)}</span></span></button>`).join('')}</div>`;
+ const els=[...st.querySelectorAll('.mc')];let open=[],lock=false;
+ els.forEach((el,k)=>el.onclick=()=>{
+  if(lock||R.paused||open.includes(k)||el.classList.contains('ok'))return;
+  el.classList.add('up');el.setAttribute('aria-label',cards[k].t);open.push(k);tone(420,.06,'triangle',.04);
+  if(open.length<2)return;
+  R.moves++;$('#mv').textContent='Moves: '+R.moves;
+  const [a,b]=open;open=[];
+  if(cards[a].i===cards[b].i){
+   els[a].classList.add('ok');els[b].classList.add('ok');R.i++;
+   const p=ps[cards[a].i];good(`${p.l}: ${p.r}. ${p.x}`,els[b]);
+   if(R.i===R.n){const mv=R.moves;R.frac=mv<=12?1:mv<=17?.7:.4;later(finish,1400)}
+  }else{
+   lock=true;R.combo=0;hud();els[a].classList.add('bad');els[b].classList.add('bad');tone(200,.15,'triangle',.04);
+   const pa=ps[cards[a].i];disp(`Not a pair. Remember where they are: ${cards[a].s?'that outcome belongs to '+pa.l:pa.l+' goes with “'+pa.r+'”'}.`,false,'Keep looking.');
+   later(()=>{[a,b].forEach(j=>{els[j].classList.remove('up','bad');els[j].setAttribute('aria-label','Hidden card '+(j+1))});lock=false},1100);
+  }
+ });
+}
+
+/* ---------- game: timeline ---------- */
+function pChrono(st){
+ const used=new Set(),pick=[];
+ for(const e of shuf(R.m.ev)){const g=Math.floor(e.k*100);if(!used.has(g)){used.add(g);pick.push(e)}if(pick.length===R.m.n+1)break}
+ const line=[pick[0]],deck=pick.slice(1);R.base=R.n=deck.length;
+ st.innerHTML=`<div class="now" id="nw"></div><div class="tl" id="tl"></div>`;
+ let lock=false;
+ const draw=(flash,ok)=>{
+  const c=deck[R.i];
+  $('#nw').innerHTML=c?`<small>Event ${R.i+1} of ${R.n}: tap the gap where it belongs</small><b>${esc(c.t)}</b>`:`<small>Your finished line</small><b>Timeline complete</b>`;
+  const dis=c?'':'disabled';
+  let h=`<button class="slot" data-s="0" ${dis}>Place here</button>`;
+  line.forEach((e,k)=>{h+=`<div class="tev ${e===flash?(ok?'ok':'no'):''}"><span class="dt">${esc(e.d)}</span><span>${esc(e.t)}</span></div><button class="slot" data-s="${k+1}" ${dis}>Place here</button>`});
+  $('#tl').innerHTML=h;
+  $('#tl').querySelectorAll('.slot').forEach(b=>b.onclick=()=>place(+b.dataset.s,b));
+ };
+ const place=(s,b)=>{
+  if(lock||R.paused)return;const c=deck[R.i],lo=line[s-1],hi=line[s],ok=(!lo||lo.k<=c.k)&&(!hi||c.k<=hi.k);
+  line.push(c);line.sort((a,b)=>a.k-b.k);R.i++;
+  if(ok)good(`${c.t}: ${c.d}.`,b);else bad(c.t,c.d,'It has slid into its real place on the line (shown in red).',b);
+  draw(c,ok);
+  if(R.i>=R.n){lock=true;later(finish,1800)}
+ };
+ draw();
+}
+
+/* ---------- game: napkin ---------- */
+function pNap(st){
+ const rows=R.m.rows.map(r=>({...r,v:50}));R.n=5;
+ st.innerHTML=`<div class="napkin" id="nap"><p class="nh">Moscow, 9 October 1944</p>${rows.map((r,k)=>`<div class="nr"><div class="nl"><b>${esc(r.c)}</b><span id="nv${k}">Soviet 50% · West 50%</span></div><div class="nb"><div class="ns" id="ns${k}" style="width:50%"></div><div class="nm" id="nm${k}" style="left:${r.i}%"></div><input type="range" min="0" max="100" step="5" value="50" id="nr${k}" aria-label="Soviet share in ${esc(r.c)}"></div><div class="nx" id="nx${k}"></div></div>`).join('')}
+ <p class="hint" style="color:#555">Hint: the Red Army's advance shaped these numbers. Where were Soviet troops, and where was the British navy?</p>
+ <div class="row" style="margin-top:12px"><button class="btn b" id="push">Push it across the table</button></div></div>`;
+ rows.forEach((r,k)=>{$('#nr'+k).oninput=e=>{r.v=+e.target.value;$('#ns'+k).style.width=r.v+'%';$('#nv'+k).textContent=`Soviet ${r.v}% · West ${100-r.v}%`}});
+ $('#push').onclick=()=>{
+  $('#push').parentNode.remove();rows.forEach((_,k)=>$('#nr'+k).disabled=true);
+  const ag=document.createElement('div');ag.className='agreed';ag.textContent='Agreed';$('#nap').appendChild(ag);tone(300,.2,'square',.05);
+  let sum=0;
+  rows.forEach((r,k)=>later(()=>{
+   const d=Math.abs(r.v-r.i),p=d===0?1:d<=10?.6:d<=20?.3:0;sum+=p;R.i++;
+   $('#nm'+k).classList.add('on');$('#ns'+k).style.width=r.i+'%';$('#nv'+k).textContent=`Agreed: Soviet ${r.i}% · West ${100-r.i}% (you said ${r.v}%)`;
+   $('#nx'+k).textContent=`Later amended to Soviet ${r.m}% (West ${r.w}). What happened: ${r.o}.`;
+   if(p>0){R.ok+=p;R.combo++;const pts=Math.round(200*p);R.score+=pts;floatTxt($('#nm'+k),'+'+pts,true);sOk();disp(`${r.c}: the napkin said ${r.i}% Soviet. ${r.o}.`,true,p===1?'✓ Exactly.':'✓ Close.')}
+   else{R.combo=0;floatTxt($('#nm'+k),'✗',false);sBad();disp(`${r.c}: the napkin said ${r.i}% Soviet, not ${r.v}%. ${r.o}.`,false,'Surprise.')}
+   if(p<1)R.missed.push({q:r.c+': agreed Soviet share',a:r.i+'%',x:`Amended to ${r.m}%. ${r.o}.`});
+   hud();
+   if(k===rows.length-1){R.frac=sum/5;later(()=>{const b=document.createElement('div');b.className='row';b.style.marginTop='16px';b.innerHTML='<button class="btn b" id="fin">See the mission report →</button>';$('#nap').appendChild(b);$('#fin').onclick=finish;$('#fin').focus({preventScroll:true})},600)}
+  },500+k*1100));
+ };
+}
+
+document.addEventListener('keydown',e=>{
+ if(R&&!R.ended){
+  if(e.key==='Escape'&&R.paused){dossier(false);return}
+  if(R.paused)return;
+  if(R.key)R.key(e);return;
+ }
+ if(e.key==='Enter'&&!R){const g=$('#go');if(g&&!g.disabled&&document.activeElement!==g){e.preventDefault();g.click()}}
+});
+
+const boot=d=>{
+ if(d&&d.best)S={...S,...d};else{try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.best)S={...S,...s}}catch(e){}}
+ window.claude?.hot?.snapshot?.(()=>S);
+ hub();
+};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
